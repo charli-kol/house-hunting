@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- iOS 主屏幕 Web App 适配 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="看房随手记">
+    <title>看房随手记 · iPhone 看房对比与约看提醒</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans SC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FAF8F5',
+                            100: '#F4F0EA',
+                            200: '#E8E1D5',
+                        },
+                        sage: {
+                            50: '#F2F6F3',
+                            100: '#E1EBE4',
+                            500: '#5C7F67',
+                            600: '#496853',
+                            700: '#385140',
+                        },
+                        terracotta: {
+                            50: '#FDF5F2',
+                            100: '#FAE6DF',
+                            500: '#D16D4A',
+                            600: '#B85837',
+                        },
+                        ink: {
+                            800: '#2D312E',
+                            600: '#5A615C',
+                            400: '#8F9691',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 4px 20px -2px rgba(45, 49, 46, 0.06)',
+                        'float': '0 10px 25px -5px rgba(73, 104, 83, 0.25)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background-color: #FAF8F5;
+            color: #2D312E;
+            overscroll-behavior-y: none;
+            padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+        }
+        .safe-bottom-bar {
+            padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+        }
+        .drawer-enter {
+            transform: translateY(100%);
+        }
+        .drawer-active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sage-100 selection:text-sage-700">
+
+    <!-- 顶部导航与统计概览 -->
+    <header class="sticky top-0 z-30 bg-cream-50/95 backdrop-blur-md border-b border-cream-200/80">
+        <div class="max-w-lg mx-auto px-4 pt-3.5 pb-3">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-sage-500 text-white flex items-center justify-center shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold tracking-tight text-ink-800 leading-none">看房随手记</h1>
+                        <p class="text-[11px] text-ink-400 mt-0.5">iPhone 本地保存 · 约看提醒与对比</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button onclick="openIphoneGuideModal()" class="px-2.5 py-1.5 rounded-xl bg-sage-50 border border-sage-200/80 text-sage-700 text-xs font-medium flex items-center gap-1 active:scale-95 transition">
+                        <span>📱 装桌面</span>
+                    </button>
+                    <button onclick="openExportModal()" class="px-2.5 py-1.5 rounded-xl bg-white border border-cream-200 text-ink-600 text-xs font-medium flex items-center gap-1 active:scale-95 transition">
+                        <svg class="w-3.5 h-3.5 text-sage-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                        </svg>
+                        导出
+                    </button>
+                </div>
+            </div>
+
+            <!-- 概览统计卡片 -->
+            <div class="grid grid-cols-3 gap-2 bg-white rounded-2xl p-2.5 border border-cream-200/70 shadow-soft">
+                <div class="text-center border-r border-cream-100">
+                    <div class="text-[11px] text-ink-400">已看/记录</div>
+                    <div class="text-base font-bold text-ink-800 mt-0.5"><span id="stat-count">0</span> <span class="text-xs font-normal text-ink-400">套</span></div>
+                </div>
+                <div class="text-center border-r border-cream-100">
+                    <div class="text-[11px] text-ink-400">月均总支出</div>
+                    <div class="text-base font-bold text-sage-600 mt-0.5">¥<span id="stat-avg-rent">0</span></div>
+                </div>
+                <div class="text-center">
+                    <div class="text-[11px] text-ink-400">待看场次</div>
+                    <div class="text-base font-bold text-terracotta-500 mt-0.5"><span id="stat-upcoming-count">0</span> <span class="text-xs font-normal text-ink-400">场</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 排序与筛选栏 -->
+        <div class="max-w-lg mx-auto px-4 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div class="flex items-center bg-cream-100 p-0.5 rounded-xl shrink-0">
+                <button onclick="setSort('newest')" data-sort="newest" class="sort-btn px-2.5 py-1 rounded-lg text-xs font-medium transition bg-white text-ink-800 shadow-xs">最新</button>
+                <button onclick="setSort('rating')" data-sort="rating" class="sort-btn px-2.5 py-1 rounded-lg text-xs font-medium transition text-ink-600">评分高</button>
+                <button onclick="setSort('price')" data-sort="price" class="sort-btn px-2.5 py-1 rounded-lg text-xs font-medium transition text-ink-600">总价低</button>
+                <button onclick="setSort('commute')" data-sort="commute" class="sort-btn px-2.5 py-1 rounded-lg text-xs font-medium transition text-ink-600">通勤短</button>
+            </div>
+
+            <div class="h-4 w-[1px] bg-cream-200 shrink-0"></div>
+
+            <button onclick="toggleFilter('upcoming')" id="filter-upcoming" class="px-2.5 py-1 rounded-xl text-xs font-medium border border-cream-200 bg-white text-ink-600 shrink-0 transition flex items-center gap-1">
+                <span>📅 待看中</span>
+            </button>
+            <button onclick="toggleFilter('pet')" id="filter-pet" class="px-2.5 py-1 rounded-xl text-xs font-medium border border-cream-200 bg-white text-ink-600 shrink-0 transition flex items-center gap-1">
+                <span>🐾 可养宠</span>
+            </button>
+            <button onclick="toggleFilter('civil')" id="filter-civil" class="px-2.5 py-1 rounded-xl text-xs font-medium border border-cream-200 bg-white text-ink-600 shrink-0 transition flex items-center gap-1">
+                <span>⚡ 民水民电</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 示例数据提示 -->
+    <div id="demo-banner" class="hidden max-w-lg mx-auto px-4 pt-3">
+        <div class="bg-terracotta-50 border border-terracotta-100 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs text-terracotta-600">
+                <span class="text-base">💡</span>
+                <span>包含演示房源，可一键清空或直接开始记</span>
+            </div>
+            <button onclick="clearDemoData()" class="px-2.5 py-1 rounded-lg bg-white text-terracotta-600 border border-terracotta-200 text-xs font-semibold shrink-0 active:scale-95 transition">
+                清空示例
+            </button>
+        </div>
+    </div>
+
+    <!-- 约好的看房日程 / 约看提醒板块 -->
+    <section id="schedule-section" class="max-w-lg mx-auto px-4 pt-3">
+        <div class="bg-white rounded-3xl p-4 border border-cream-200/80 shadow-soft">
+            <div class="flex items-center justify-between mb-2.5">
+                <div class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-lg bg-terracotta-50 text-terracotta-500 flex items-center justify-center text-xs font-bold">⏰</span>
+                    <div>
+                        <h2 class="text-sm font-bold text-ink-800 leading-none">约好的看房日程</h2>
+                        <p class="text-[11px] text-ink-400 mt-0.5">提醒接下来要看的房子，自动按时间排序</p>
+                    </div>
+                </div>
+                <button onclick="openQuickScheduleModal()" class="px-2.5 py-1 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200/70 text-xs font-semibold flex items-center gap-1 active:scale-95 transition">
+                    <span>+ 加约看</span>
+                </button>
+            </div>
+            <div id="schedule-list" class="space-y-2"></div>
+        </div>
+    </section>
+
+    <!-- 房源卡片列表 -->
+    <main class="max-w-lg mx-auto px-4 pt-3 space-y-3" id="house-list"></main>
+
+    <!-- 空状态 -->
+    <div id="empty-state" class="hidden max-w-lg mx-auto px-6 py-16 text-center">
+        <div class="w-16 h-16 rounded-3xl bg-sage-50 text-sage-500 flex items-center justify-center mx-auto mb-4">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+            </svg>
+        </div>
+        <h3 class="text-base font-bold text-ink-800 mb-1">还没有符合条件的看房记录</h3>
+        <p class="text-xs text-ink-400 mb-5 leading-relaxed">点击下方按钮，看房现场 30 秒快速记下一套房源</p>
+        <button onclick="restoreDemoData()" class="text-xs text-sage-600 font-medium underline underline-offset-4">
+            恢复示例房源看看效果
+        </button>
+    </div>
+
+    <!-- 底部悬浮操作栏 -->
+    <div class="fixed bottom-0 inset-x-0 z-30 pointer-events-none">
+        <div class="max-w-lg mx-auto px-4 pt-3 safe-bottom-bar bg-gradient-to-t from-cream-50 via-cream-50/95 to-transparent flex items-center gap-2.5 pointer-events-auto">
+            <button id="compare-btn" onclick="openCompareModal()" class="px-4 py-3.5 rounded-2xl bg-white border border-cream-200 text-ink-600 font-semibold text-sm shadow-soft flex items-center gap-1.5 transition active:scale-95 shrink-0">
+                <svg class="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                </svg>
+                <span>对比 <span id="compare-count" class="inline-block px-1.5 py-0.2 rounded-full bg-cream-100 text-xs">0</span></span>
+            </button>
+
+            <button onclick="openFormModal()" class="flex-1 py-3.5 px-5 rounded-2xl bg-sage-500 hover:bg-sage-600 text-white font-semibold text-base shadow-float flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>记录新房源</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 1. 新增 / 编辑记录抽屉 -->
+    <div id="form-modal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeFormModal()" class="absolute inset-0 bg-ink-800/40 backdrop-blur-xs"></div>
+        <div id="form-drawer" class="absolute inset-x-0 bottom-0 max-w-lg mx-auto bg-cream-50 rounded-t-3xl max-h-[92vh] flex flex-col shadow-2xl transition-transform duration-300 drawer-enter">
+            <div class="px-5 pt-3 pb-3 bg-white rounded-t-3xl border-b border-cream-200/80 shrink-0">
+                <div class="w-10 h-1 bg-cream-200 rounded-full mx-auto mb-3"></div>
+                <div class="flex items-center justify-between">
+                    <h2 id="form-title" class="text-lg font-bold text-ink-800">记录新房源</h2>
+                    <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-cream-100 text-ink-600 flex items-center justify-center active:scale-90">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <form id="house-form" onsubmit="saveHouse(event)" class="overflow-y-auto px-5 py-4 space-y-5 flex-1">
+                <input type="hidden" id="house-id">
+
+                <section class="bg-white rounded-2xl p-4 border border-cream-200/70 space-y-3.5">
+                    <div class="text-xs font-bold text-sage-600 uppercase tracking-wider">01 / 基础概况</div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-600 mb-1.5">小区 / 房源名称 <span class="text-terracotta-500">*</span></label>
+                        <input type="text" id="f-name" required placeholder="例如：阳光花园 3号楼 602" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-600 mb-1.5">户型结构</label>
+                            <select id="f-layout" class="w-full px-3 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                                <option value="1室1厅">1室1厅</option>
+                                <option value="开间/单间">开间/单间</option>
+                                <option value="2室1厅">2室1厅</option>
+                                <option value="2室2厅">2室2厅</option>
+                                <option value="3室及更大">3室及更大</option>
+                                <option value="合租主卧">合租主卧</option>
+                                <option value="合租次卧">合租次卧</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-600 mb-1.5">单程通勤 (分钟)</label>
+                            <input type="number" inputmode="numeric" id="f-commute" placeholder="如: 35" min="0" max="300" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-600 mb-1.5">楼层与电梯 / 朝向</label>
+                        <input type="text" id="f-floor" placeholder="例如：6/18楼 有电梯 · 朝南" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                    </div>
+                </section>
+
+                <section class="bg-white rounded-2xl p-4 border border-cream-200/70 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-terracotta-500 uppercase tracking-wider">⏰ 预约看房时间与提醒</span>
+                        <span class="text-[11px] text-ink-400">自动列入待看日程</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-600 mb-1.5">预约看房时间</label>
+                            <input type="datetime-local" id="f-appointment" class="w-full px-3 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-600 mb-1.5">看房状态</label>
+                            <select id="f-visit-status" class="w-full px-3 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                                <option value="scheduled">待看房（已约好）</option>
+                                <option value="visited">已看房（已复盘）</option>
+                                <option value="cancelled">已取消</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-600 mb-1.5">带看联系人 / 门禁与出发提醒</label>
+                        <input type="text" id="f-visit-note" placeholder="例如：小张 138xxxx，东门进，记得带卷尺和测网速" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                    </div>
+                </section>
+
+                <section class="bg-white rounded-2xl p-4 border border-cream-200/70 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sage-600 uppercase tracking-wider">02 / 费用自动核算</span>
+                        <div class="text-right">
+                            <span class="text-[11px] text-ink-400">预估月均总支出：</span>
+                            <span class="text-base font-bold text-terracotta-500">¥<span id="calc-total">0</span></span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-600 mb-1.5">基础月租金 (元) <span class="text-terracotta-500">*</span></label>
+                            <input type="number" inputmode="numeric" id="f-rent" required oninput="updateTotalCost()" placeholder="如: 3200" min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm font-semibold text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-600 mb-1.5">每月固定杂费 (元)</label>
+                            <input type="number" inputmode="numeric" id="f-fees" oninput="updateTotalCost()" placeholder="物业+网+垃圾费" min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-600 mb-1.5">押付方式</label>
+                            <select id="f-payment" class="w-full px-3 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                                <option value="押一付一">押一付一</option>
+                                <option value="押一付三" selected>押一付三</option>
+                                <option value="押一付二">押一付二</option>
+                                <option value="半年付">半年付</option>
+                                <option value="年付">年付</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-ink-600 mb-1.5">水电标准</label>
+                            <select id="f-utilities" class="w-full px-3 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                                <option value="民水民电">民水民电</option>
+                                <option value="商水商电">商水商电</option>
+                                <option value="按表计费">按表计费</option>
+                                <option value="包水电">包水电</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="bg-white rounded-2xl p-4 border border-cream-200/70 space-y-3.5">
+                    <div class="text-xs font-bold text-sage-600 uppercase tracking-wider">03 / 现场体验与印象</div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-600 mb-2">快速点选亮点 / 需求</label>
+                        <div id="tag-selector" class="flex flex-wrap gap-2"></div>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <label class="text-xs font-semibold text-ink-600">综合印象评分</label>
+                        <div id="star-selector" class="flex items-center gap-1"></div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-600 mb-1.5">一句话备注 / 劝退点</label>
+                        <textarea id="f-notes" rows="2" placeholder="例如：采光很棒但楼下有夜市，晚上关窗再听听；房东说可谈价格" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white resize-none"></textarea>
+                    </div>
+                </section>
+
+                <div id="delete-btn-wrap" class="pt-1">
+                    <button type="button" id="delete-btn" onclick="deleteCurrentHouse()" class="hidden w-full py-3 rounded-2xl bg-terracotta-50 text-terracotta-600 border border-terracotta-100 text-sm font-semibold active:scale-[0.99] transition">
+                        删除这条房源记录
+                    </button>
+                </div>
+                <div class="h-4"></div>
+            </form>
+
+            <div class="p-4 bg-white border-t border-cream-200/80 shrink-0">
+                <button type="submit" form="house-form" class="w-full py-3.5 rounded-2xl bg-sage-500 hover:bg-sage-600 text-white font-semibold text-base shadow-float active:scale-[0.99] transition">
+                    保存房源记录
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快捷约看弹窗 -->
+    <div id="schedule-modal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center">
+        <div onclick="closeScheduleModal()" class="absolute inset-0 bg-ink-800/40 backdrop-blur-xs"></div>
+        <div class="relative w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 z-10">
+            <div class="flex items-center justify-between">
+                <h3 id="schedule-modal-title" class="text-lg font-bold text-ink-800">安排约看时间</h3>
+                <button onclick="closeScheduleModal()" class="w-8 h-8 rounded-full bg-cream-100 text-ink-600 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <form id="quick-schedule-form" onsubmit="saveQuickSchedule(event)" class="space-y-3.5">
+                <input type="hidden" id="qs-house-id">
+                <div id="qs-new-name-wrap">
+                    <label class="block text-xs font-semibold text-ink-600 mb-1.5">小区 / 房源名称 <span class="text-terracotta-500">*</span></label>
+                    <input type="text" id="qs-name" placeholder="例如：清风苑 2栋 1104" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                </div>
+                <div id="qs-existing-name-wrap" class="hidden bg-cream-50 rounded-2xl px-3.5 py-2.5 border border-cream-200">
+                    <div class="text-[11px] text-ink-400">正在调整约看房源</div>
+                    <div id="qs-existing-name" class="text-sm font-bold text-ink-800 mt-0.5"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-600 mb-1.5">预约看房时间 <span class="text-terracotta-500">*</span></label>
+                        <input type="datetime-local" id="qs-appointment" required class="w-full px-3 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-ink-600 mb-1.5">预估月租金 (元)</label>
+                        <input type="number" inputmode="numeric" id="qs-rent" placeholder="可后续补充" min="0" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-ink-600 mb-1.5">带看联系人 / 门禁与提醒</label>
+                    <input type="text" id="qs-visit-note" placeholder="例如：中介李哥 139xxxx，约在地铁B口汇合" class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50 border border-cream-200 text-sm text-ink-800 focus:outline-none focus:border-sage-500 focus:bg-white">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-2xl bg-sage-500 hover:bg-sage-600 text-white font-semibold text-sm shadow-float active:scale-[0.98] transition">
+                    保存约看提醒
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 横向对比弹窗 -->
+    <div id="compare-modal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeCompareModal()" class="absolute inset-0 bg-ink-800/50 backdrop-blur-xs"></div>
+        <div class="absolute inset-x-0 bottom-0 top-10 max-w-lg mx-auto bg-cream-50 rounded-t-3xl flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 bg-white border-b border-cream-200 flex items-center justify-between shrink-0">
+                <div>
+                    <h2 class="text-lg font-bold text-ink-800">房源横向对比</h2>
+                    <p class="text-[11px] text-sage-600 mt-0.5">绿色高亮代表该项指标最优</p>
+                </div>
+                <button onclick="closeCompareModal()" class="w-8 h-8 rounded-full bg-cream-100 text-ink-600 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div class="overflow-auto flex-1 p-4" id="compare-content"></div>
+        </div>
+    </div>
+
+    <!-- 导出弹窗 -->
+    <div id="export-modal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center">
+        <div onclick="closeExportModal()" class="absolute inset-0 bg-ink-800/40 backdrop-blur-xs"></div>
+        <div class="relative w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-4 z-10">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-ink-800">导出与备份看房记录</h3>
+                <button onclick="closeExportModal()" class="w-8 h-8 rounded-full bg-cream-100 text-ink-600 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-ink-600 leading-relaxed">建议定期复制总结或导出备份文件，防止清理 Safari 网站数据时误删：</p>
+            <div class="space-y-2.5">
+                <button onclick="copySummaryText()" class="w-full p-3.5 rounded-2xl bg-sage-50 hover:bg-sage-100 border border-sage-200/80 flex items-center justify-between text-left transition active:scale-[0.99]">
+                    <div>
+                        <div class="text-sm font-bold text-ink-800">一键复制看房总结文本</div>
+                        <div class="text-[11px] text-ink-600 mt-0.5">可直接粘贴发给家人朋友或存进备忘录</div>
+                    </div>
+                    <span class="text-xs font-semibold text-sage-600">复制</span>
+                </button>
+                <button onclick="exportCSV()" class="w-full p-3.5 rounded-2xl bg-cream-50 hover:bg-cream-100 border border-cream-200 flex items-center justify-between text-left transition active:scale-[0.99]">
+                    <div>
+                        <div class="text-sm font-bold text-ink-800">导出 Excel 表格 (.csv)</div>
+                        <div class="text-[11px] text-ink-600 mt-0.5">可在 iPhone 表格或电脑 Excel 中打开</div>
+                    </div>
+                    <span class="text-xs font-semibold text-ink-600">下载</span>
+                </button>
+                <button onclick="exportJSON()" class="w-full p-3.5 rounded-2xl bg-cream-50 hover:bg-cream-100 border border-cream-200 flex items-center justify-between text-left transition active:scale-[0.99]">
+                    <div>
+                        <div class="text-sm font-bold text-ink-800">导出 JSON 数据备份</div>
+                        <div class="text-[11px] text-ink-600 mt-0.5">完整结构化数据，方便存档备份</div>
+                    </div>
+                    <span class="text-xs font-semibold text-ink-600">下载</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- iPhone 使用与添加主屏幕说明弹窗 -->
+    <div id="iphone-guide-modal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center">
+        <div onclick="closeIphoneGuideModal()" class="absolute inset-0 bg-ink-800/40 backdrop-blur-xs"></div>
+        <div class="relative w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl space-y-3.5 z-10">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-ink-800">iPhone 怎么当成小工具用？</h3>
+                <button onclick="closeIphoneGuideModal()" class="w-8 h-8 rounded-full bg-cream-100 text-ink-600 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <ol class="text-xs text-ink-600 space-y-2.5 leading-relaxed list-decimal pl-4">
+                <li><strong>在 Safari 中打开</strong>：把保存好的 <code class="px-1.5 py-0.5 bg-cream-100 rounded text-ink-800">house_hunting_iphone.html</code> 用 Safari 打开（不要长期停留在微信内置浏览器里）。</li>
+                <li><strong>添加到主屏幕</strong>：点 Safari 底部的<strong>分享按钮（方框向上箭头）</strong>，往下滑找到并点击<strong>“添加到主屏幕”</strong>。</li>
+                <li><strong>像 App 一样打开</strong>：以后直接点桌面上的「看房随手记」图标即可全屏记录，数据保存在当前 Safari 本地。</li>
+            </ol>
+            <button onclick="closeIphoneGuideModal()" class="w-full py-3 rounded-2xl bg-sage-500 text-white font-semibold text-sm">我知道了</button>
+        </div>
+    </div>
+
+    <!-- Toast 提示 -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+        <div id="toast-msg" class="px-4 py-2 rounded-full bg-ink-800 text-white text-xs font-medium shadow-lg whitespace-nowrap">操作成功</div>
+    </div>
+
+    <textarea id="clipboard-helper" aria-hidden="true" class="fixed -top-[9999px] left-0 opacity-0 pointer-events-none"></textarea>
+
+    <script>
+        const STORAGE_KEY = 'house_hunting_tracker_v1';
+        const PRESET_TAGS = [
+            '采光极佳', '安静不临街', '干爽无霉斑', '房东允许养宠',
+            '近地铁站', '水压充足', '家电较新', '周边配套全',
+            '可封窗/有护栏', '直租无中介费'
+        ];
+
+        function getRelativeLocalDateTime(dayOffset, hour, minute) {
+            const d = new Date();
+            d.setDate(d.getDate() + dayOffset);
+            d.setHours(hour, minute, 0, 0);
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        const DEMO_HOUSES = [
+            {
+                id: 'demo_1',
+                isDemo: true,
+                name: '翠湖雅苑 5号楼 802',
+                layout: '1室1厅',
+                floor: '8/16楼 电梯 · 朝南',
+                commute: 28,
+                rent: 3400,
+                fees: 150,
+                payment: '押一付三',
+                utilities: '民水民电',
+                appointment: getRelativeLocalDateTime(0, 19, 30),
+                visitStatus: 'scheduled',
+                visitNote: '管家陈姐 13800138001 · 南门进，试一下热水器水压',
+                tags: ['采光极佳', '安静不临街', '干爽无霉斑', '房东允许养宠', '近地铁站'],
+                rating: 5,
+                notes: '下午采光很棒，允许养宠且可封窗，整体印象分高。',
+                createdAt: Date.now() - 100000
+            },
+            {
+                id: 'demo_2',
+                isDemo: true,
+                name: '梧桐里老小区 3单元 401',
+                layout: '2室1厅',
+                floor: '4/6楼 步梯 · 南北通透',
+                commute: 20,
+                rent: 3100,
+                fees: 80,
+                payment: '押一付一',
+                utilities: '民水民电',
+                appointment: getRelativeLocalDateTime(1, 10, 0),
+                visitStatus: 'scheduled',
+                visitNote: '房东王叔 · 地铁口出来步行4分钟，重点看4楼步梯与空调',
+                tags: ['采光极佳', '水压充足', '周边配套全', '近地铁站'],
+                rating: 4,
+                notes: '通勤和生活配套很方便，但步梯4楼搬家略累。',
+                createdAt: Date.now() - 200000
+            }
+        ];
+
+        let houses = [];
+        let selectedCompareIds = new Set();
+        let currentSort = 'newest';
+        let filters = { upcoming: false, pet: false, civil: false };
+        let formSelectedTags = new Set();
+        let formRating = 4;
+
+        window.onload = function() {
+            loadData();
+            renderTagSelector();
+            renderStarSelector();
+            renderAll();
+        };
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                houses = raw !== null ? JSON.parse(raw) : [...DEMO_HOUSES];
+                if (raw === null) saveData();
+            } catch (e) {
+                houses = [...DEMO_HOUSES];
+            }
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(houses));
+            } catch (e) {
+                showToast('本地存储空间已满，请先导出备份');
+            }
+        }
+
+        function getTotalCost(house) {
+            return (Number(house.rent) || 0) + (Number(house.fees) || 0);
+        }
+
+        function getUpcomingAppointments() {
+            return houses
+                .filter(h => h.appointment && (h.visitStatus || 'scheduled') === 'scheduled')
+                .sort((a, b) => new Date(a.appointment).getTime() - new Date(b.appointment).getTime());
+        }
+
+        function formatAppointmentLabel(isoStr) {
+            if (!isoStr) return '';
+            const target = new Date(isoStr);
+            if (isNaN(target.getTime())) return isoStr;
+
+            const now = new Date();
+            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const startOfTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+            const diffDays = Math.round((startOfTarget - startOfToday) / 86400000);
+
+            const pad = n => String(n).padStart(2, '0');
+            const timePart = `${pad(target.getHours())}:${pad(target.getMinutes())}`;
+            const datePart = `${target.getMonth() + 1}月${target.getDate()}日`;
+
+            if (diffDays === 0) return `今天 (${datePart}) ${timePart}`;
+            if (diffDays === 1) return `明天 (${datePart}) ${timePart}`;
+            if (diffDays === 2) return `后天 (${datePart}) ${timePart}`;
+            if (diffDays < 0) return `已过时间 (${datePart}) ${timePart}`;
+            return `${datePart} ${timePart}`;
+        }
+
+        function renderAll() {
+            updateStats();
+            updateDemoBanner();
+            renderScheduleSection();
+            renderHouseList();
+            updateCompareButton();
+        }
+
+        function updateStats() {
+            const count = houses.length;
+            document.getElementById('stat-count').textContent = count;
+            if (count === 0) {
+                document.getElementById('stat-avg-rent').textContent = '0';
+                document.getElementById('stat-upcoming-count').textContent = '0';
+                return;
+            }
+            const totalMonthly = houses.reduce((sum, h) => sum + getTotalCost(h), 0);
+            document.getElementById('stat-avg-rent').textContent = Math.round(totalMonthly / count).toLocaleString();
+            document.getElementById('stat-upcoming-count').textContent = getUpcomingAppointments().length;
+        }
+
+        function updateDemoBanner() {
+            const hasDemo = houses.some(h => h.isDemo);
+            document.getElementById('demo-banner').classList.toggle('hidden', !hasDemo);
+        }
+
+        function renderScheduleSection() {
+            const listEl = document.getElementById('schedule-list');
+            const upcoming = getUpcomingAppointments();
+
+            if (upcoming.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-cream-50 rounded-2xl px-3.5 py-3 flex items-center justify-between text-xs text-ink-400">
+                        <span>暂无待看房源，约好时间后点右侧「+ 加约看」</span>
+                        <button onclick="openQuickScheduleModal()" class="text-sage-600 font-semibold shrink-0 ml-2">立即添加</button>
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = upcoming.map((house, index) => {
+                const isNext = index === 0;
+                return `
+                <div class="rounded-2xl p-3 border transition ${isNext ? 'bg-terracotta-50/70 border-terracotta-200' : 'bg-cream-50 border-cream-200/70'}">
+                    <div class="flex items-start justify-between gap-2">
+                        <div onclick="openFormModal('${house.id}')" class="min-w-0 flex-1 cursor-pointer">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${isNext ? '<span class="px-1.5 py-0.5 rounded-md bg-terracotta-500 text-white text-[10px] font-bold">最近一场</span>' : ''}
+                                <span class="text-xs font-bold ${isNext ? 'text-terracotta-600' : 'text-sage-700'}">${escapeHtml(formatAppointmentLabel(house.appointment))}</span>
+                            </div>
+                            <div class="text-sm font-bold text-ink-800 mt-1 truncate">${escapeHtml(house.name)}</div>
+                            ${house.visitNote ? `<div class="text-[11px] text-ink-600 mt-0.5 truncate">📌 ${escapeHtml(house.visitNote)}</div>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="openQuickScheduleModal('${house.id}')" class="px-2 py-1 rounded-lg bg-white border border-cream-200 text-[11px] font-medium text-ink-600 active:scale-95 transition">改时间</button>
+                            <button onclick="markHouseVisited('${house.id}')" class="px-2 py-1 rounded-lg bg-sage-500 text-white text-[11px] font-semibold active:scale-95 transition">已看房</button>
+                            <button onclick="cancelHouseAppointment('${house.id}')" class="px-1.5 py-1 rounded-lg bg-white border border-cream-200 text-[11px] text-ink-400 active:scale-95 transition">取消</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function markHouseVisited(id) {
+            const idx = houses.findIndex(h => h.id === id);
+            if (idx === -1) return;
+            houses[idx].visitStatus = 'visited';
+            saveData();
+            renderAll();
+            showToast('已标记为“已看房”');
+        }
+
+        function cancelHouseAppointment(id) {
+            const idx = houses.findIndex(h => h.id === id);
+            if (idx === -1) return;
+            houses[idx].visitStatus = 'cancelled';
+            saveData();
+            renderAll();
+            showToast('已取消该约看日程');
+        }
+
+        function openQuickScheduleModal(houseId = null) {
+            const modal = document.getElementById('schedule-modal');
+            const titleEl = document.getElementById('schedule-modal-title');
+            const newNameWrap = document.getElementById('qs-new-name-wrap');
+            const existingNameWrap = document.getElementById('qs-existing-name-wrap');
+
+            document.getElementById('quick-schedule-form').reset();
+            document.getElementById('qs-house-id').value = '';
+
+            if (houseId) {
+                const h = houses.find(item => item.id === houseId);
+                if (!h) return;
+                titleEl.textContent = '调整约看时间';
+                document.getElementById('qs-house-id').value = h.id;
+                document.getElementById('qs-existing-name').textContent = h.name;
+                newNameWrap.classList.add('hidden');
+                existingNameWrap.classList.remove('hidden');
+                document.getElementById('qs-appointment').value = h.appointment || getRelativeLocalDateTime(1, 10, 0);
+                document.getElementById('qs-rent').value = h.rent || '';
+                document.getElementById('qs-visit-note').value = h.visitNote || '';
+            } else {
+                titleEl.textContent = '新增约好看房时间';
+                newNameWrap.classList.remove('hidden');
+                existingNameWrap.classList.add('hidden');
+                document.getElementById('qs-appointment').value = getRelativeLocalDateTime(1, 10, 0);
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeScheduleModal() {
+            document.getElementById('schedule-modal').classList.add('hidden');
+        }
+
+        function saveQuickSchedule(e) {
+            e.preventDefault();
+            const existingId = document.getElementById('qs-house-id').value;
+            const appointment = document.getElementById('qs-appointment').value;
+            const visitNote = document.getElementById('qs-visit-note').value.trim();
+            const rentVal = Number(document.getElementById('qs-rent').value) || 0;
+
+            if (!appointment) {
+                showToast('请选择预约看房时间');
+                return;
+            }
+
+            if (existingId) {
+                const idx = houses.findIndex(h => h.id === existingId);
+                if (idx !== -1) {
+                    houses[idx].appointment = appointment;
+                    houses[idx].visitStatus = 'scheduled';
+                    houses[idx].visitNote = visitNote;
+                    if (rentVal > 0) houses[idx].rent = rentVal;
+                    houses[idx].isDemo = false;
+                }
+                showToast('已更新约看时间');
+            } else {
+                const name = document.getElementById('qs-name').value.trim();
+                if (!name) {
+                    showToast('请填写小区或房源名称');
+                    return;
+                }
+                houses.unshift({
+                    id: 'house_' + Date.now(),
+                    isDemo: false,
+                    name,
+                    layout: '1室1厅',
+                    floor: '',
+                    commute: 0,
+                    rent: rentVal,
+                    fees: 0,
+                    payment: '押一付三',
+                    utilities: '民水民电',
+                    appointment,
+                    visitStatus: 'scheduled',
+                    visitNote,
+                    tags: [],
+                    rating: 4,
+                    notes: '',
+                    createdAt: Date.now()
+                });
+                showToast('已加入约好看房日程');
+            }
+
+            saveData();
+            closeScheduleModal();
+            renderAll();
+        }
+
+        function getFilteredAndSortedHouses() {
+            let list = [...houses];
+            if (filters.upcoming) list = list.filter(h => h.appointment && (h.visitStatus || 'scheduled') === 'scheduled');
+            if (filters.pet) list = list.filter(h => Array.isArray(h.tags) && h.tags.includes('房东允许养宠'));
+            if (filters.civil) list = list.filter(h => h.utilities === '民水民电');
+
+            list.sort((a, b) => {
+                if (currentSort === 'rating') return (b.rating || 0) - (a.rating || 0);
+                if (currentSort === 'price') return getTotalCost(a) - getTotalCost(b);
+                if (currentSort === 'commute') return (Number(a.commute) || 999) - (Number(b.commute) || 999);
+                return (b.createdAt || 0) - (a.createdAt || 0);
+            });
+            return list;
+        }
+
+        function renderHouseList() {
+            const container = document.getElementById('house-list');
+            const emptyState = document.getElementById('empty-state');
+            const list = getFilteredAndSortedHouses();
+
+            if (list.length === 0) {
+                container.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            container.innerHTML = list.map(house => {
+                const totalCost = getTotalCost(house);
+                const isSelected = selectedCompareIds.has(house.id);
+                const starsHtml = renderStarsStatic(house.rating || 0);
+                const tagsHtml = (house.tags || []).map(tag => {
+                    const isHighlight = tag === '房东允许养宠' || tag === '采光极佳' || tag === '近地铁站';
+                    return `<span class="px-2 py-0.5 rounded-lg text-[11px] font-medium ${isHighlight ? 'bg-sage-50 text-sage-700 border border-sage-200/70' : 'bg-cream-100 text-ink-600'}">${escapeHtml(tag)}</span>`;
+                }).join('');
+
+                return `
+                <article class="bg-white rounded-3xl p-4 border ${isSelected ? 'border-sage-500 ring-2 ring-sage-500/20' : 'border-cream-200/80'} shadow-soft transition-all">
+                    <div class="flex items-start justify-between gap-2 mb-2.5">
+                        <div class="flex items-start gap-2.5 flex-1 min-w-0">
+                            <button onclick="toggleCompare('${house.id}')" class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${isSelected ? 'bg-sage-500 border-sage-500 text-white' : 'border-cream-200 bg-cream-50 text-transparent'}">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+                                </svg>
+                            </button>
+                            <div onclick="openFormModal('${house.id}')" class="flex-1 min-w-0 cursor-pointer">
+                                <div class="flex items-center gap-1.5">
+                                    <h3 class="text-base font-bold text-ink-800 truncate">${escapeHtml(house.name)}</h3>
+                                    ${house.isDemo ? '<span class="px-1.5 py-0.2 rounded bg-terracotta-50 text-terracotta-600 text-[10px] font-semibold shrink-0">示例</span>' : ''}
+                                </div>
+                                <p class="text-xs text-ink-400 mt-0.5 truncate">${escapeHtml(house.layout || '')} ${house.floor ? '· ' + escapeHtml(house.floor) : ''}</p>
+                            </div>
+                        </div>
+                        <button onclick="openFormModal('${house.id}')" class="p-2 -mr-1.5 -mt-1 rounded-xl text-ink-400 hover:text-ink-800 hover:bg-cream-100 transition shrink-0">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div onclick="openFormModal('${house.id}')" class="cursor-pointer bg-cream-50 rounded-2xl px-3.5 py-2.5 flex items-center justify-between mb-3">
+                        <div>
+                            <div class="flex items-baseline gap-1">
+                                <span class="text-xs font-semibold text-terracotta-500">¥</span>
+                                <span class="text-xl font-bold text-terracotta-600 tracking-tight">${totalCost.toLocaleString()}</span>
+                                <span class="text-[11px] text-ink-400">/月总计</span>
+                            </div>
+                            <div class="text-[11px] text-ink-400 mt-0.5">租金¥${house.rent} ${house.fees > 0 ? `+ 杂费¥${house.fees}` : ''} · ${escapeHtml(house.utilities || '')}</div>
+                            ${house.appointment && (house.visitStatus || 'scheduled') === 'scheduled' ? `
+                            <div class="inline-flex items-center gap-1 mt-1.5 px-2 py-0.5 rounded-md bg-terracotta-50 text-terracotta-600 text-[11px] font-semibold">
+                                <span>⏰ ${escapeHtml(formatAppointmentLabel(house.appointment))}</span>
+                            </div>` : ''}
+                        </div>
+                        <div class="text-right space-y-1">
+                            <div class="flex items-center justify-end gap-0.5 text-amber-400">${starsHtml}</div>
+                            <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-cream-200/80 text-xs font-medium text-ink-600">
+                                <span>${house.commute ? house.commute + '分钟' : '未填通勤'}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${tagsHtml ? `<div class="flex flex-wrap gap-1.5 mb-2.5">${tagsHtml}</div>` : ''}
+                    ${house.notes ? `<div onclick="openFormModal('${house.id}')" class="cursor-pointer text-xs text-ink-600 bg-sage-50/50 rounded-xl px-3 py-2 leading-relaxed border border-sage-100/80">“${escapeHtml(house.notes)}”</div>` : ''}
+                </article>`;
+            }).join('');
+        }
+
+        function renderStarsStatic(rating) {
+            let html = '';
+            for (let i = 1; i <= 5; i++) {
+                html += `<svg class="w-3.5 h-3.5 ${i <= rating ? 'text-amber-400 fill-amber-400' : 'text-cream-200 fill-cream-200'}" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>`;
+            }
+            return html;
+        }
+
+        function setSort(sortKey) {
+            currentSort = sortKey;
+            document.querySelectorAll('.sort-btn').forEach(btn => {
+                const active = btn.dataset.sort === sortKey;
+                btn.classList.toggle('bg-white', active);
+                btn.classList.toggle('text-ink-800', active);
+                btn.classList.toggle('shadow-xs', active);
+                btn.classList.toggle('text-ink-600', !active);
+            });
+            renderHouseList();
+        }
+
+        function toggleFilter(key) {
+            filters[key] = !filters[key];
+            const btn = document.getElementById('filter-' + key);
+            btn.classList.toggle('bg-sage-500', filters[key]);
+            btn.classList.toggle('text-white', filters[key]);
+            btn.classList.toggle('border-sage-500', filters[key]);
+            btn.classList.toggle('bg-white', !filters[key]);
+            btn.classList.toggle('text-ink-600', !filters[key]);
+            btn.classList.toggle('border-cream-200', !filters[key]);
+            renderHouseList();
+        }
+
+        function renderTagSelector() {
+            const container = document.getElementById('tag-selector');
+            container.innerHTML = PRESET_TAGS.map(tag => {
+                const active = formSelectedTags.has(tag);
+                return `<button type="button" onclick="toggleFormTag('${tag}')" class="px-3 py-1.5 rounded-xl text-xs font-medium border transition active:scale-95 ${active ? 'bg-sage-500 text-white border-sage-500 shadow-xs' : 'bg-cream-50 text-ink-600 border-cream-200'}">${active ? '✓ ' : '+ '}${tag}</button>`;
+            }).join('');
+        }
+
+        function toggleFormTag(tag) {
+            if (formSelectedTags.has(tag)) formSelectedTags.delete(tag);
+            else formSelectedTags.add(tag);
+            renderTagSelector();
+        }
+
+        function renderStarSelector() {
+            const container = document.getElementById('star-selector');
+            let html = '';
+            for (let i = 1; i <= 5; i++) {
+                const active = i <= formRating;
+                html += `<button type="button" onclick="setFormRating(${i})" class="p-1 active:scale-110 transition"><svg class="w-6 h-6 ${active ? 'text-amber-400 fill-amber-400' : 'text-cream-200 fill-cream-200'}" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg></button>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function setFormRating(val) {
+            formRating = val;
+            renderStarSelector();
+        }
+
+        function updateTotalCost() {
+            const rent = Number(document.getElementById('f-rent').value) || 0;
+            const fees = Number(document.getElementById('f-fees').value) || 0;
+            document.getElementById('calc-total').textContent = (rent + fees).toLocaleString();
+        }
+
+        function openFormModal(editId = null) {
+            const modal = document.getElementById('form-modal');
+            const drawer = document.getElementById('form-drawer');
+            const deleteBtn = document.getElementById('delete-btn');
+            const titleEl = document.getElementById('form-title');
+
+            if (editId) {
+                const house = houses.find(h => h.id === editId);
+                if (!house) return;
+                titleEl.textContent = '编辑房源记录';
+                document.getElementById('house-id').value = house.id;
+                document.getElementById('f-name').value = house.name || '';
+                document.getElementById('f-layout').value = house.layout || '1室1厅';
+                document.getElementById('f-commute').value = house.commute || '';
+                document.getElementById('f-floor').value = house.floor || '';
+                document.getElementById('f-rent').value = house.rent || '';
+                document.getElementById('f-fees').value = house.fees || '';
+                document.getElementById('f-payment').value = house.payment || '押一付三';
+                document.getElementById('f-utilities').value = house.utilities || '民水民电';
+                document.getElementById('f-appointment').value = house.appointment || '';
+                document.getElementById('f-visit-status').value = house.visitStatus || (house.appointment ? 'scheduled' : 'visited');
+                document.getElementById('f-visit-note').value = house.visitNote || '';
+                document.getElementById('f-notes').value = house.notes || '';
+                formSelectedTags = new Set(house.tags || []);
+                formRating = house.rating || 4;
+                deleteBtn.classList.remove('hidden');
+            } else {
+                titleEl.textContent = '记录新房源';
+                document.getElementById('house-form').reset();
+                document.getElementById('house-id').value = '';
+                document.getElementById('f-visit-status').value = 'scheduled';
+                formSelectedTags = new Set();
+                formRating = 4;
+                deleteBtn.classList.add('hidden');
+            }
+
+            renderTagSelector();
+            renderStarSelector();
+            updateTotalCost();
+            modal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                drawer.classList.remove('drawer-enter');
+                drawer.classList.add('drawer-active');
+            });
+        }
+
+        function closeFormModal() {
+            const modal = document.getElementById('form-modal');
+            const drawer = document.getElementById('form-drawer');
+            drawer.classList.remove('drawer-active');
+            drawer.classList.add('drawer-enter');
+            setTimeout(() => modal.classList.add('hidden'), 250);
+        }
+
+        function saveHouse(e) {
+            e.preventDefault();
+            const id = document.getElementById('house-id').value;
+            const name = document.getElementById('f-name').value.trim();
+            if (!name) return;
+
+            const record = {
+                id: id || 'house_' + Date.now(),
+                isDemo: false,
+                name,
+                layout: document.getElementById('f-layout').value,
+                commute: Number(document.getElementById('f-commute').value) || 0,
+                floor: document.getElementById('f-floor').value.trim(),
+                rent: Number(document.getElementById('f-rent').value) || 0,
+                fees: Number(document.getElementById('f-fees').value) || 0,
+                payment: document.getElementById('f-payment').value,
+                utilities: document.getElementById('f-utilities').value,
+                appointment: document.getElementById('f-appointment').value || '',
+                visitStatus: document.getElementById('f-visit-status').value || 'scheduled',
+                visitNote: document.getElementById('f-visit-note').value.trim(),
+                tags: Array.from(formSelectedTags),
+                rating: formRating,
+                notes: document.getElementById('f-notes').value.trim(),
+                createdAt: id ? (houses.find(h => h.id === id)?.createdAt || Date.now()) : Date.now()
+            };
+
+            if (id) {
+                const idx = houses.findIndex(h => h.id === id);
+                if (idx !== -1) houses[idx] = record;
+                showToast('已更新房源记录');
+            } else {
+                houses.unshift(record);
+                showToast('已保存新房源');
+            }
+            saveData();
+            closeFormModal();
+            renderAll();
+        }
+
+        function deleteCurrentHouse() {
+            const id = document.getElementById('house-id').value;
+            if (!id) return;
+            houses = houses.filter(h => h.id !== id);
+            selectedCompareIds.delete(id);
+            saveData();
+            closeFormModal();
+            renderAll();
+            showToast('已删除该房源');
+        }
+
+        function clearDemoData() {
+            houses = houses.filter(h => !h.isDemo);
+            selectedCompareIds.clear();
+            saveData();
+            renderAll();
+            showToast('已清空示例数据');
+        }
+
+        function restoreDemoData() {
+            houses = [...DEMO_HOUSES, ...houses];
+            saveData();
+            renderAll();
+            showToast('已恢复示例房源');
+        }
+
+        function toggleCompare(id) {
+            if (selectedCompareIds.has(id)) selectedCompareIds.delete(id);
+            else {
+                if (selectedCompareIds.size >= 3) {
+                    showToast('最多同时横向对比 3 套房源');
+                    return;
+                }
+                selectedCompareIds.add(id);
+            }
+            renderHouseList();
+            updateCompareButton();
+        }
+
+        function updateCompareButton() {
+            const count = selectedCompareIds.size;
+            const btn = document.getElementById('compare-btn');
+            const badge = document.getElementById('compare-count');
+            badge.textContent = count;
+            if (count >= 2) {
+                btn.classList.remove('bg-white', 'text-ink-600', 'border-cream-200');
+                btn.classList.add('bg-terracotta-500', 'text-white', 'border-terracotta-500', 'shadow-float');
+                badge.classList.remove('bg-cream-100');
+                badge.classList.add('bg-white/25', 'text-white');
+            } else {
+                btn.classList.add('bg-white', 'text-ink-600', 'border-cream-200');
+                btn.classList.remove('bg-terracotta-500', 'text-white', 'border-terracotta-500', 'shadow-float');
+                badge.classList.add('bg-cream-100');
+                badge.classList.remove('bg-white/25', 'text-white');
+            }
+        }
+
+        function openCompareModal() {
+            if (selectedCompareIds.size < 2) {
+                showToast('请先勾选 2~3 套房源再对比');
+                return;
+            }
+            const items = Array.from(selectedCompareIds).map(id => houses.find(h => h.id === id)).filter(Boolean);
+            const minTotalCost = Math.min(...items.map(i => getTotalCost(i)));
+            const validCommutes = items.map(i => Number(i.commute)).filter(c => c > 0);
+            const minCommute = validCommutes.length ? Math.min(...validCommutes) : -1;
+            const maxRating = Math.max(...items.map(i => i.rating || 0));
+
+            const rows = [
+                {
+                    label: '月均总支出',
+                    render: h => {
+                        const cost = getTotalCost(h);
+                        const best = cost === minTotalCost;
+                        return `<span class="text-base font-bold ${best ? 'text-sage-600 bg-sage-100 px-2 py-0.5 rounded-lg' : 'text-ink-800'}">¥${cost}</span><div class="text-[10px] text-ink-400 mt-1">租${h.rent} + 杂${h.fees}</div>`;
+                    }
+                },
+                {
+                    label: '单程通勤',
+                    render: h => {
+                        const c = Number(h.commute);
+                        const best = c > 0 && c === minCommute;
+                        return c > 0 ? `<span class="font-bold ${best ? 'text-sage-600 bg-sage-100 px-2 py-0.5 rounded-lg' : 'text-ink-800'}">${c} 分钟</span>` : `<span class="text-ink-400">未填</span>`;
+                    }
+                },
+                {
+                    label: '综合评分',
+                    render: h => {
+                        const best = (h.rating || 0) === maxRating && maxRating > 0;
+                        return `<span class="font-bold ${best ? 'text-sage-600 bg-sage-100 px-2 py-0.5 rounded-lg' : 'text-amber-500'}">${h.rating || 0} ★</span>`;
+                    }
+                },
+                {
+                    label: '户型楼层',
+                    render: h => `<div class="font-medium text-ink-800">${escapeHtml(h.layout)}</div><div class="text-[11px] text-ink-400 mt-0.5">${escapeHtml(h.floor || '-')}</div>`
+                },
+                {
+                    label: '水电 & 押付',
+                    render: h => `<div class="font-medium ${h.utilities === '民水民电' ? 'text-sage-600' : 'text-ink-800'}">${escapeHtml(h.utilities)}</div><div class="text-[11px] text-ink-400 mt-0.5">${escapeHtml(h.payment)}</div>`
+                },
+                {
+                    label: '养宠友好',
+                    render: h => (h.tags || []).includes('房东允许养宠') ? `<span class="text-sage-600 font-semibold">✓ 允许养宠</span>` : `<span class="text-ink-400">未标注</span>`
+                },
+                {
+                    label: '备注详情',
+                    render: h => `<p class="text-[11px] text-ink-600 leading-relaxed">${escapeHtml(h.notes || '无备注')}</p>`
+                }
+            ];
+
+            document.getElementById('compare-content').innerHTML = `
+                <div class="bg-white rounded-2xl border border-cream-200 overflow-hidden shadow-soft">
+                    <div class="grid grid-cols-${items.length} border-b border-cream-200 bg-sage-50/70">
+                        ${items.map(h => `<div class="p-3 border-r last:border-r-0 border-cream-200/80"><div class="text-xs font-bold text-ink-800 line-clamp-2">${escapeHtml(h.name)}</div></div>`).join('')}
+                    </div>
+                    ${rows.map(row => `
+                        <div class="border-b last:border-b-0 border-cream-100">
+                            <div class="px-3 py-1 bg-cream-50/80 text-[10px] font-bold text-ink-400 uppercase tracking-wider">${row.label}</div>
+                            <div class="grid grid-cols-${items.length}">
+                                ${items.map(h => `<div class="p-3 text-xs border-r last:border-r-0 border-cream-100 break-words">${row.render(h)}</div>`).join('')}
+                            </div>
+                        </div>`).join('')}
+                </div>`;
+            document.getElementById('compare-modal').classList.remove('hidden');
+        }
+
+        function closeCompareModal() {
+            document.getElementById('compare-modal').classList.add('hidden');
+        }
+
+        function openExportModal() { document.getElementById('export-modal').classList.remove('hidden'); }
+        function closeExportModal() { document.getElementById('export-modal').classList.add('hidden'); }
+        function openIphoneGuideModal() { document.getElementById('iphone-guide-modal').classList.remove('hidden'); }
+        function closeIphoneGuideModal() { document.getElementById('iphone-guide-modal').classList.add('hidden'); }
+
+        function copySummaryText() {
+            if (houses.length === 0) {
+                showToast('当前没有可导出的房源');
+                return;
+            }
+            const lines = [`🏠 我的看房随手记（共 ${houses.length} 套）\n`];
+            houses.forEach((h, idx) => {
+                const total = getTotalCost(h);
+                lines.push(`${idx + 1}. 【${h.name}】 ${'★'.repeat(h.rating || 0)}`);
+                if (h.appointment) {
+                    const st = h.visitStatus === 'visited' ? '已看房' : (h.visitStatus === 'cancelled' ? '已取消' : '待看房');
+                    lines.push(`   ⏰ 约看时间：${formatAppointmentLabel(h.appointment)}（${st}）${h.visitNote ? '｜' + h.visitNote : ''}`);
+                }
+                lines.push(`   💰 月均总支出：¥${total}（租金¥${h.rent} + 杂费¥${h.fees}｜${h.payment}｜${h.utilities}）`);
+                lines.push(`   🚇 户型通勤：${h.layout}｜${h.floor || '楼层未填'}｜单程约${h.commute || '?'}分钟`);
+                if (h.tags && h.tags.length > 0) lines.push(`   ✨ 亮点：${h.tags.join('、')}`);
+                if (h.notes) lines.push(`   📝 备注：${h.notes}`);
+                lines.push('');
+            });
+
+            const helper = document.getElementById('clipboard-helper');
+            helper.value = lines.join('\n');
+            helper.select();
+            helper.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                closeExportModal();
+                showToast('已复制看房总结，可粘贴到微信或备忘录');
+            } catch (e) {
+                showToast('复制失败，请尝试下载文件');
+            }
+        }
+
+        function exportCSV() {
+            if (houses.length === 0) {
+                showToast('当前没有可导出的房源');
+                return;
+            }
+            const headers = ['小区/房源名称', '预约看房时间', '看房状态', '约看/门禁提醒', '户型', '楼层朝向', '单程通勤(分钟)', '基础月租金', '每月杂费', '预估月均总支出', '押付方式', '水电标准', '综合评分(1-5)', '亮点标签', '备注'];
+            const statusMap = { scheduled: '待看房', visited: '已看房', cancelled: '已取消' };
+            const csvRows = [headers.join(',')];
+
+            houses.forEach(h => {
+                const row = [
+                    `"${(h.name || '').replace(/"/g, '""')}"`,
+                    `"${(h.appointment ? formatAppointmentLabel(h.appointment) : '').replace(/"/g, '""')}"`,
+                    `"${statusMap[h.visitStatus] || (h.appointment ? '待看房' : '已看房')}"`,
+                    `"${(h.visitNote || '').replace(/"/g, '""')}"`,
+                    `"${(h.layout || '').replace(/"/g, '""')}"`,
+                    `"${(h.floor || '').replace(/"/g, '""')}"`,
+                    h.commute || 0,
+                    h.rent || 0,
+                    h.fees || 0,
+                    getTotalCost(h),
+                    `"${(h.payment || '').replace(/"/g, '""')}"`,
+                    `"${(h.utilities || '').replace(/"/g, '""')}"`,
+                    h.rating || 0,
+                    `"${(h.tags || []).join(' / ').replace(/"/g, '""')}"`,
+                    `"${(h.notes || '').replace(/"/g, '""')}"`
+                ];
+                csvRows.push(row.join(','));
+            });
+
+            const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            downloadBlob(blob, `看房记录_${new Date().toISOString().slice(0, 10)}.csv`);
+            closeExportModal();
+            showToast('CSV 表格已开始下载');
+        }
+
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(houses, null, 2)], { type: 'application/json' });
+            downloadBlob(blob, `看房记录备份_${new Date().toISOString().slice(0, 10)}.json`);
+            closeExportModal();
+            showToast('JSON 备份已开始下载');
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('opacity-0'), 2200);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
